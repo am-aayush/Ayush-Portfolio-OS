@@ -1,0 +1,179 @@
+import type {
+  AdminContactMessage,
+  AdminOverview,
+  AdminProduct,
+  AdminProductInput,
+  AdminProject,
+  AdminProjectInput,
+  AdminSiteSettings,
+  MessageStatus,
+} from "../admin/types";
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api/v1";
+
+export class UnauthorizedError extends Error {
+  constructor(message = "Session expired. Please sign in again.") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
+async function parseErrorMessage(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: string; details?: { path: string; message: string }[] };
+    if (body.details && body.details.length > 0) {
+      const first = body.details[0];
+      return first?.path ? `${first.path}: ${first.message}` : (first?.message ?? "Validation error");
+    }
+    if (body.error) return body.error;
+  } catch {
+    // Ignore non-JSON error body
+  }
+  return `Request failed (${res.status})`;
+}
+
+async function refreshSession(): Promise<boolean> {
+  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+    method: "POST",
+    credentials: "include",
+  });
+  return res.ok;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retryOn401 = true): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  if (path.startsWith("/admin")) {
+    headers.set("X-Requested-With", "AyushOS-Admin");
+  }
+
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+
+  if (res.status === 401 && retryOn401) {
+    const refreshed = await refreshSession();
+    if (refreshed) {
+      return request<T>(path, init, false);
+    }
+    throw new UnauthorizedError();
+  }
+
+  if (res.status === 401) {
+    throw new UnauthorizedError();
+  }
+
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  return (await res.json()) as T;
+}
+
+export async function loginAdmin(email: string, password: string): Promise<{ email: string }> {
+  return request<{ email: string }>(
+    "/auth/login",
+    {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    },
+    false,
+  );
+}
+
+export async function logoutAdmin(): Promise<void> {
+  await request<{ ok: boolean }>("/auth/logout", { method: "POST" }, false);
+}
+
+export async function getAdminMe(): Promise<{ email: string }> {
+  return request<{ email: string }>("/auth/me");
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  return request<AdminOverview>("/admin/overview");
+}
+
+export async function getAdminProjects(): Promise<AdminProject[]> {
+  return request<AdminProject[]>("/admin/projects");
+}
+
+export async function createAdminProject(input: AdminProjectInput): Promise<AdminProject> {
+  return request<AdminProject>("/admin/projects", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateAdminProject(id: string, input: AdminProjectInput): Promise<AdminProject> {
+  return request<AdminProject>(`/admin/projects/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteAdminProject(id: string): Promise<void> {
+  await request<void>(`/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function getAdminProducts(): Promise<AdminProduct[]> {
+  return request<AdminProduct[]>("/admin/products");
+}
+
+export async function createAdminProduct(input: AdminProductInput): Promise<AdminProduct> {
+  return request<AdminProduct>("/admin/products", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateAdminProduct(id: string, input: AdminProductInput): Promise<AdminProduct> {
+  return request<AdminProduct>(`/admin/products/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteAdminProduct(id: string): Promise<void> {
+  await request<void>(`/admin/products/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function getAdminMessages(status?: MessageStatus): Promise<AdminContactMessage[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  return request<AdminContactMessage[]>(`/admin/messages${qs}`);
+}
+
+export async function updateAdminMessageStatus(id: string, status: MessageStatus): Promise<AdminContactMessage> {
+  return request<AdminContactMessage>(`/admin/messages/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export async function deleteAdminMessage(id: string): Promise<void> {
+  await request<void>(`/admin/messages/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function getAdminSettings(): Promise<AdminSiteSettings> {
+  return request<AdminSiteSettings>("/admin/settings");
+}
+
+export async function updateAdminSettings(input: AdminSiteSettings): Promise<AdminSiteSettings> {
+  return request<AdminSiteSettings>("/admin/settings", {
+    method: "PUT",
+    body: JSON.stringify({
+      openToWork: input.openToWork,
+      stickyNoteText: input.stickyNoteText,
+      toastTitle: input.toastTitle,
+      toastSubtitle: input.toastSubtitle,
+      resumeUrl: input.resumeUrl || null,
+    }),
+  });
+}
