@@ -1,0 +1,12 @@
+node_modules
+dist
+logs
+tests
+coverage
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+*.db
+*.db-journal
