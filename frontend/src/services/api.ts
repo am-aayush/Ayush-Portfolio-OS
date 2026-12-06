@@ -1,7 +1,6 @@
+import { API_BASE_URL } from "../config/env";
 import type { ContactSubmission, PortfolioPayload, ProductItem, ProjectItem, SiteSettings } from "../types/portfolio";
 import { trackEvent } from "./analytics";
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api/v1";
 
 interface ApiProjectDto {
   slug: string;

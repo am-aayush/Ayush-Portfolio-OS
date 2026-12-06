@@ -7,13 +7,14 @@ import { HttpError } from "../middleware/errorHandler.js";
 import { validateBody, validateParams, validateQuery } from "../middleware/validate.js";
 import { idParamSchema } from "../schemas/common.js";
 import {
+  analyticsRangeSchema,
   messageQuerySchema,
   messageStatusUpdateSchema,
   productBodySchema,
   projectBodySchema,
   siteSettingsSchema,
 } from "../schemas/portfolio.js";
-import { deleteProjectImageFromS3, uploadProjectImageToS3 } from "../utils/s3.js";
+import { deleteProjectImageFromS3, uploadProjectImageToS3, uploadResumeToS3 } from "../utils/s3.js";
 import { serializeProduct, serializeProject } from "../utils/serializers.js";
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
@@ -26,6 +27,18 @@ const upload = multer({
       cb(null, true);
     } else {
       cb(new HttpError(400, "Unsupported image format. Use PNG, JPEG, WebP, or AVIF."));
+    }
+  },
+});
+
+const uploadResume = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype === "application/pdf") {
+      cb(null, true);
+    } else {
+      cb(new HttpError(400, "Resume must be a PDF file."));
     }
   },
 });
@@ -63,7 +76,7 @@ adminRouter.post("/uploads/project-image", upload.single("image"), async (req, r
 
 adminRouter.get("/projects", async (_req, res) => {
   const projects = await prisma.project.findMany({
-    orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+    orderBy: [{ displayOrder: "asc" }, { isFeatured: "desc" }, { createdAt: "desc" }],
   });
   res.json(projects.map(serializeProject));
 });
@@ -82,6 +95,10 @@ adminRouter.post("/projects", validateBody(projectBodySchema), async (_req, res)
 adminRouter.put("/projects/:id", validateParams(idParamSchema), validateBody(projectBodySchema), async (_req, res) => {
   const { id } = res.locals.params as { id: string };
   const body = res.locals.body as typeof projectBodySchema._output;
+  const existing = await prisma.project.findUnique({
+    where: { id },
+    select: { thumbnailUrl: true },
+  });
   const updated = await prisma.project.update({
     where: { id },
     data: {
@@ -89,6 +106,9 @@ adminRouter.put("/projects/:id", validateParams(idParamSchema), validateBody(pro
       techStack: JSON.stringify(body.techStack),
     },
   });
+  if (existing?.thumbnailUrl && existing.thumbnailUrl !== body.thumbnailUrl) {
+    await deleteProjectImageFromS3(existing.thumbnailUrl).catch(() => {});
+  }
   res.json(serializeProject(updated));
 });
 
@@ -106,7 +126,7 @@ adminRouter.delete("/projects/:id", validateParams(idParamSchema), async (_req, 
 // Products CRUD
 adminRouter.get("/products", async (_req, res) => {
   const products = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
   });
   res.json(products.map(serializeProduct));
 });
@@ -125,6 +145,10 @@ adminRouter.post("/products", validateBody(productBodySchema), async (_req, res)
 adminRouter.put("/products/:id", validateParams(idParamSchema), validateBody(productBodySchema), async (_req, res) => {
   const { id } = res.locals.params as { id: string };
   const body = res.locals.body as typeof productBodySchema._output;
+  const existing = await prisma.product.findUnique({
+    where: { id },
+    select: { thumbnailUrl: true },
+  });
   const updated = await prisma.product.update({
     where: { id },
     data: {
@@ -132,6 +156,9 @@ adminRouter.put("/products/:id", validateParams(idParamSchema), validateBody(pro
       techBadges: JSON.stringify(body.techBadges),
     },
   });
+  if (existing?.thumbnailUrl && existing.thumbnailUrl !== body.thumbnailUrl) {
+    await deleteProjectImageFromS3(existing.thumbnailUrl).catch(() => {});
+  }
   res.json(serializeProduct(updated));
 });
 
@@ -152,6 +179,7 @@ adminRouter.get("/messages", validateQuery(messageQuerySchema), async (_req, res
   const messages = await prisma.contactMessage.findMany({
     where: query.status ? { status: query.status } : undefined,
     orderBy: { createdAt: "desc" },
+    take: 200,
     select: {
       id: true,
       name: true,
@@ -200,27 +228,66 @@ adminRouter.get("/settings", async (_req, res) => {
     settings ?? {
       id: 1,
       openToWork: true,
-      stickyNoteText: "Building fast web\n& desktop apps",
-      toastTitle: "Taking new projects",
-      toastSubtitle: "Web apps, desktop software and AI systems. I reply within 24 hours.",
+      stickyNoteText: "Building useful software.\nLearning something new every day.",
+      toastTitle: "Open to Opportunities",
+      toastSubtitle: "Remote internships, developer roles & meaningful collaborations.",
       resumeUrl: null,
     },
   );
 });
 
+adminRouter.post("/uploads/resume", uploadResume.single("resume"), async (req, res) => {
+  if (!req.file) {
+    throw new HttpError(400, "Resume PDF file is required.");
+  }
+
+  const existing = await prisma.siteSettings.findUnique({ where: { id: 1 } });
+  const url = await uploadResumeToS3(req.file.buffer, req.file.mimetype);
+
+  const settings = await prisma.siteSettings.upsert({
+    where: { id: 1 },
+    update: { resumeUrl: url },
+    create: {
+      id: 1,
+      openToWork: true,
+      stickyNoteText: "Building useful software.\nLearning something new every day.",
+      toastTitle: "Open to Opportunities",
+      toastSubtitle: "Remote internships, developer roles & meaningful collaborations.",
+      resumeUrl: url,
+    },
+  });
+
+  if (existing?.resumeUrl && existing.resumeUrl !== url) {
+    await deleteProjectImageFromS3(existing.resumeUrl).catch(() => {});
+  }
+
+  res.status(201).json({ url, settings });
+});
+
 adminRouter.put("/settings", validateBody(siteSettingsSchema), async (_req, res) => {
   const body = res.locals.body as typeof siteSettingsSchema._output;
+  const existing = await prisma.siteSettings.findUnique({
+    where: { id: 1 },
+    select: { resumeUrl: true },
+  });
+
   const updated = await prisma.siteSettings.upsert({
     where: { id: 1 },
     update: body,
     create: { id: 1, ...body },
   });
+
+  if (existing?.resumeUrl && existing.resumeUrl !== body.resumeUrl) {
+    await deleteProjectImageFromS3(existing.resumeUrl).catch(() => {});
+  }
+
   res.json(updated);
 });
 
-// Analytics Dashboard (lean 7-day summary, single DB query)
-adminRouter.get("/analytics", async (_req, res) => {
-  const days = 7;
+// Analytics Dashboard (lean summary, single bounded DB query)
+adminRouter.get("/analytics", validateQuery(analyticsRangeSchema.partial()), async (_req, res) => {
+  const query = res.locals.query as { range?: "7d" | "30d" | "90d" };
+  const days = query.range === "90d" ? 90 : query.range === "30d" ? 30 : 7;
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)));
 
@@ -229,6 +296,7 @@ adminRouter.get("/analytics", async (_req, res) => {
       where: { createdAt: { gte: start } },
       select: { eventType: true, deviceType: true, visitorHash: true, createdAt: true },
       orderBy: { createdAt: "asc" },
+      take: 50000,
     })
     .catch((err: unknown) => {
       if (err && typeof err === "object" && "code" in err && err.code === "P2021") {

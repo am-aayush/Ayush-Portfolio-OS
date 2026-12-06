@@ -577,54 +577,56 @@ export function ProjectsTab({ onUnauthorized }: { onUnauthorized: () => void }) 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Existing Category Combobox */}
-            <div className="space-y-1.5 relative" ref={categoryBoxRef}>
+            <div className="space-y-1.5" ref={categoryBoxRef}>
               <label htmlFor="proj-category" className="block text-xs font-semibold text-[var(--ink,#131a15)]">
                 Category
               </label>
-              <input
-                id="proj-category"
-                value={form.category}
-                onFocus={() => setCategoryOpen(true)}
-                onChange={(e) => {
-                  setForm({ ...form, category: e.target.value });
-                  setCategoryOpen(true);
-                }}
-                placeholder="Select or type a new category"
-                required
-                autoComplete="off"
-                className="admin-input"
-              />
-              {categoryOpen && (filteredCategories.length > 0 || form.category.trim()) && (
-                <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl border border-[var(--hair,#e3e7e4)] bg-[var(--card,#fdfdfc)] shadow-lg py-1 max-h-48 overflow-y-auto">
-                  {filteredCategories.map((cat) => {
-                    const active = cat.toLowerCase() === form.category.trim().toLowerCase();
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => {
-                          setForm({ ...form, category: cat });
-                          setCategoryOpen(false);
-                        }}
-                        className="w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-[var(--panel,#f5f6f5)] transition cursor-pointer"
-                      >
-                        <span>{cat}</span>
-                        {active && <AdminIcon name="check" className="w-3.5 h-3.5 text-[var(--g-600,#27865a)]" />}
-                      </button>
-                    );
-                  })}
-                  {form.category.trim() &&
-                    !existingCategories.some((c) => c.toLowerCase() === form.category.trim().toLowerCase()) && (
-                      <button
-                        type="button"
-                        onClick={() => setCategoryOpen(false)}
-                        className="w-full px-3 py-2 text-left text-xs font-semibold text-[var(--g-700,#1d7347)] hover:bg-[var(--g-100,#e3f2e9)] transition cursor-pointer"
-                      >
-                        + Use &ldquo;{form.category.trim()}&rdquo; as new category
-                      </button>
-                    )}
-                </div>
-              )}
+              <div className="relative">
+                <input
+                  id="proj-category"
+                  value={form.category}
+                  onFocus={() => setCategoryOpen(true)}
+                  onChange={(e) => {
+                    setForm({ ...form, category: e.target.value });
+                    setCategoryOpen(true);
+                  }}
+                  placeholder="Select or type a new category"
+                  required
+                  autoComplete="off"
+                  className="admin-input"
+                />
+                {categoryOpen && (filteredCategories.length > 0 || form.category.trim()) && (
+                  <div className="absolute left-0 right-0 top-full mt-1 z-20 rounded-xl border border-[var(--hair,#e3e7e4)] bg-[var(--card,#fdfdfc)] shadow-lg py-1 max-h-48 overflow-y-auto">
+                    {filteredCategories.map((cat) => {
+                      const active = cat.toLowerCase() === form.category.trim().toLowerCase();
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => {
+                            setForm({ ...form, category: cat });
+                            setCategoryOpen(false);
+                          }}
+                          className="w-full px-3 py-2 text-left text-xs font-medium flex items-center justify-between hover:bg-[var(--panel,#f5f6f5)] transition cursor-pointer"
+                        >
+                          <span>{cat}</span>
+                          {active && <AdminIcon name="check" className="w-3.5 h-3.5 text-[var(--g-600,#27865a)]" />}
+                        </button>
+                      );
+                    })}
+                    {form.category.trim() &&
+                      !existingCategories.some((c) => c.toLowerCase() === form.category.trim().toLowerCase()) && (
+                        <button
+                          type="button"
+                          onClick={() => setCategoryOpen(false)}
+                          className="w-full px-3 py-2 text-left text-xs font-semibold text-[var(--g-700,#1d7347)] hover:bg-[var(--g-100,#e3f2e9)] transition cursor-pointer"
+                        >
+                          + Use &ldquo;{form.category.trim()}&rdquo; as new category
+                        </button>
+                      )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Project Cover Image Upload (with Fallback) */}

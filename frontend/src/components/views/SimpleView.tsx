@@ -21,7 +21,7 @@ export function SimpleView({ setDesktop, portfolio, loading, error, onRetry }: S
   return (
     <main className="simple-view">
       <nav>
-        <div className="brand"><span>{PROFILE.identity.initials}</span><b>{PROFILE.identity.fullName}</b></div>
+        <div className="brand"><b>{PROFILE.identity.fullName}</b></div>
         <div className="simple-links">
           <a href="#work">Work</a>
           <a href="#products">Products</a>
@@ -45,20 +45,49 @@ export function SimpleView({ setDesktop, portfolio, loading, error, onRetry }: S
         <span className="eyebrow">FEATURED PROJECTS</span>
         <h2>Selected work</h2>
         {loading ? (
-          <p>Loading projects...</p>
+          <div className="simple-projects" aria-label="Loading projects">
+            {[1, 2, 3].map((i) => (
+              <article key={i} className="space-y-3">
+                <div className="h-[210px] w-full rounded-[7px] bg-[#e9dfd3] animate-pulse" />
+                <div className="h-5 w-2/3 mx-2 rounded bg-[#e9dfd3] animate-pulse" />
+                <div className="h-4 w-5/6 mx-2 rounded bg-[#e9dfd3] animate-pulse" />
+                <div className="h-6 w-24 mx-2 rounded bg-[#e9dfd3] animate-pulse" />
+              </article>
+            ))}
+          </div>
         ) : error ? (
           <div className="button-row">
             <p>{error}</p>
             <button className="primary" onClick={onRetry}>Retry</button>
           </div>
+        ) : visibleProjects.length === 0 ? (
+          <p className="text-sm text-[#5f5852]">No published projects yet.</p>
         ) : (
           <div className="simple-projects">
             {visibleProjects.map((project) => (
-              <article key={project.slug ?? project.name}>
-                <ProjectPreview color={project.color} name={project.name} thumbnailUrl={project.thumbnailUrl} />
-                <h3>{project.name}</h3>
-                <p>{project.copy}</p>
-                <span className="tag">{project.stack}</span>
+              <article key={project.slug ?? project.name} className="flex flex-col justify-between">
+                <div>
+                  <ProjectPreview color={project.color} name={project.name} thumbnailUrl={project.thumbnailUrl} />
+                  <h3>{project.name}</h3>
+                  <p>{project.copy}</p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-2">
+                  <span className="tag m-0!">{project.stack}</span>
+                  {(isSafeHttpUrl(project.githubUrl) || isSafeHttpUrl(project.liveUrl)) && (
+                    <div className="flex items-center gap-3 text-xs font-semibold">
+                      {isSafeHttpUrl(project.githubUrl) && (
+                        <a href={project.githubUrl} target="_blank" rel="noreferrer" className="hover:underline">
+                          GitHub
+                        </a>
+                      )}
+                      {isSafeHttpUrl(project.liveUrl) && (
+                        <a href={project.liveUrl} target="_blank" rel="noreferrer" className="text-[#c92a14] hover:underline">
+                          Live ↗
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
               </article>
             ))}
           </div>
@@ -68,27 +97,53 @@ export function SimpleView({ setDesktop, portfolio, loading, error, onRetry }: S
         <span className="eyebrow">PRODUCTS</span>
         <h2>Built to be used.</h2>
         {loading ? (
-          <p>Loading products...</p>
+          <div className="simple-products" aria-label="Loading products">
+            {[1, 2, 3].map((i) => (
+              <article key={i} className="space-y-4">
+                <div className="h-10 w-10 rounded-lg bg-[#2a2624] animate-pulse" />
+                <div className="h-5 w-1/2 rounded bg-[#2a2624] animate-pulse" />
+                <div className="h-4 w-5/6 rounded bg-[#2a2624] animate-pulse" />
+              </article>
+            ))}
+          </div>
         ) : error ? (
           <p>{error}</p>
+        ) : products.length === 0 ? (
+          <p className="text-sm text-[#aaa29c]">No published products yet.</p>
         ) : (
           <div className="simple-products">
             {products.map((product) => (
-              <article key={product.slug ?? product.name}>
-                <div className="product-mark" style={isSafeHttpUrl(product.thumbnailUrl) ? { padding: 0, overflow: "hidden" } : undefined}>
-                  {isSafeHttpUrl(product.thumbnailUrl) ? (
-                    <img
-                      src={product.thumbnailUrl}
-                      alt={product.name}
-                      loading="lazy"
-                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-                    />
-                  ) : (
-                    product.icon
-                  )}
+              <article key={product.slug ?? product.name} className="flex flex-col justify-between gap-4">
+                <div>
+                  <div className="product-mark" style={isSafeHttpUrl(product.thumbnailUrl) ? { padding: 0, overflow: "hidden" } : undefined}>
+                    {isSafeHttpUrl(product.thumbnailUrl) ? (
+                      <img
+                        src={product.thumbnailUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      />
+                    ) : (
+                      product.icon
+                    )}
+                  </div>
+                  <h3>{product.name}</h3>
+                  <p>{product.copy}</p>
                 </div>
-                <h3>{product.name}</h3>
-                <p>{product.copy}</p>
+                {(isSafeHttpUrl(product.githubUrl) || isSafeHttpUrl(product.liveUrl)) && (
+                  <div className="flex items-center gap-4 text-xs font-semibold pt-2">
+                    {isSafeHttpUrl(product.githubUrl) && (
+                      <a href={product.githubUrl} target="_blank" rel="noreferrer" className="text-[#f7f3ee] hover:underline">
+                        GitHub
+                      </a>
+                    )}
+                    {isSafeHttpUrl(product.liveUrl) && (
+                      <a href={product.liveUrl} target="_blank" rel="noreferrer" className="text-[#ff8a65] hover:underline">
+                        Live ↗
+                      </a>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>

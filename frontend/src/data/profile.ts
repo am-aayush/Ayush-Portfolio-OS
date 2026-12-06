@@ -12,58 +12,66 @@ export const PROFILE = {
     lastName: "Maurya",
     fullName: "Ayush Maurya",
     initials: "AM",
-    email: "hello@ayushmaurya.dev",
-    eyebrow: "SOFTWARE DEVELOPER · INDIA",
+    email: "aayush.avm@gmail.com",
+    eyebrow: "FULL STACK DEVELOPER · INDIA",
     osFirstWord: "Ayush",
     osSecondWord: "OS.",
     stickyNoteLabel: "AYUSH'S NOTE",
   },
 
   welcome: {
-    lead: "Full-stack & desktop developer. I design, code and ship fast, low-overhead software.",
-    body: "This is my desktop. Everything on it is something I designed, coded or shipped: products, experiments, and client work. Open anything.",
+    lead: "I build web applications and software that solve real problems. I enjoy taking ideas from a rough concept to something people can actually use.",
+    body: "Welcome to my digital workspace. Explore my background, technical skills, experience, and the things I'm currently learning — all through a desktop-inspired interface.",
     primaryCta: "See my work",
     secondaryCta: "Start a project",
   },
 
   about: {
     eyebrow: "ABOUT ME",
-    headlineLines: ["Builder by instinct.", "Engineer by practice."] as const,
-    bio: "I'm Ayush, a software developer focused on polished web products, native Windows experiences, and intelligent systems. I care about speed, clarity, and the details that make software feel trustworthy.",
+    headlineLines: ["I like building things.", "And making them work."] as const,
+    bio: "I'm Ayush Maurya, a Computer Science student specializing in Artificial Intelligence and Machine Learning at the Centre for Advanced Studies, Lucknow. I'm a hands-on full-stack developer who enjoys working across the stack, understanding how systems work, and taking ownership of what I build. Beyond coding, I enjoy problem-solving, hackathons, and building a stronger developer community.",
     skillGroups: [
-      ["Languages", "C++", "C#", "TypeScript"],
-      ["Web", "React", "Vite", "Next.js", "Tailwind"],
-      ["Systems", ".NET", "WinUI 3", "Linux", "Docker", "Git"],
+      ["Languages", "JavaScript", "Python", "PHP"],
+      ["Web", "React.js", "Next.js", "Node.js", "Express.js", "Tailwind CSS"],
+      ["Systems", "PostgreSQL", "MySQL", "MongoDB", "Git & GitHub", "Docker"],
     ] as const,
     timeline: [
       {
-        title: "B.Tech CSE, AI & ML",
-        description: "Building a broad foundation in software and intelligent systems.",
+        title: "2024–Present · B.Tech CSE (AI & ML)",
+        description: "Pursuing Computer Science and Engineering at the Centre for Advanced Studies, Lucknow, with expected graduation in 2029.",
       },
       {
-        title: "Co-organizer, CASCADE Coding Club",
-        description: "Creating events and spaces for developers to learn together.",
+        title: "2026–Present · Full Stack Developer Intern",
+        description: "Working at SolveEase Technologies, Delhi, contributing to production software development and handling end-to-end responsibilities.",
+      },
+      {
+        title: "2026–Present · President, CASCADE",
+        description: "Leading CAS's technical club, encouraging student participation in technology, coding, hackathons, and developer communities.",
+      },
+      {
+        title: "2026 · NIT Delhi Ideathon Winner",
+        description: "Won the NIT Delhi Ideathon, strengthening my interest in practical problem-solving and collaborative innovation.",
       },
     ] as const,
   },
 
   contact: {
-    subject: "Tell me about your project",
-    intro: "Fill in the form and I will get back to you within 24 hours with a response and next steps.",
-    sentEyebrow: "MESSAGE QUEUED",
+    subject: "Tell me what you're building...",
+    intro: "Have an interesting idea, opportunity, or technical challenge? Let's talk. I usually aim to respond within 24–48 hours.",
+    sentEyebrow: "MESSAGE SENT",
     sentTitle: "Thanks — I'll be in touch.",
-    sentBody: "Your note is ready for Ayush. Expect a thoughtful reply within 24 hours.",
+    sentBody: "Thanks for reaching out! Your message has been received, and I'll get back to you within 24–48 hours.",
   },
 
   terminal: {
     banner: "Ayush OS Terminal [Version 1.0.0]",
-    about: "Ayush Maurya — full-stack & desktop developer. I ship fast, focused software.",
-    skills: "C++ · C# · TypeScript · React · Next.js · WinUI 3 · Docker · Linux",
+    about: "Ayush Maurya — Full Stack Developer | CSE (AI & ML) | Building, learning, and solving problems.",
+    skills: "JavaScript · Python · PHP · Java · React.js · Next.js · Node.js · Express.js · PostgreSQL · Docker",
   },
 
   ideas: {
     defaultText:
-      "Build software that feels instant.\n\nKeep the interface quieter than the problem.\n\nShip the smallest useful version, then listen.\n\nExplore: local-first AI workflows.",
+      "Build software that solves actual problems, not just looks impressive.\n\nUnderstand the system before optimising the code.\n\nTake ownership. Build end-to-end. Keep learning.\n\nCurrently exploring AI, better software architecture, and developer tooling.",
   },
 
   recycleBin: {
@@ -73,16 +81,16 @@ export const PROFILE = {
   },
 
   simpleView: {
-    roleEyebrow: "FULL-STACK & DESKTOP DEVELOPER",
-    heroTitlePrefix: "Software with less noise",
-    heroTitleAccent: "more intent.",
-    heroSubtitle: "I design and ship fast web products, native Windows experiences, and useful AI systems.",
-    aboutHeading: "I make complex systems feel straightforward.",
+    roleEyebrow: "FULL STACK DEVELOPER · CSE (AI & ML)",
+    heroTitlePrefix: "I build",
+    heroTitleAccent: "software that works.",
+    heroSubtitle: "Full-stack developer focused on building useful software, learning continuously, and solving problems through technology.",
+    aboutHeading: "A developer who learns by building.",
     aboutBody:
-      "I'm Ayush Maurya, a developer studying Computer Science with AI & ML. I build across the stack, from C++ and native Windows interfaces to modern React products.",
-    skills: ["C++", "C#", "TypeScript", "React", "Next.js", "WinUI 3", "Docker", "Linux"] as const,
+      "I'm a B.Tech CSE (AI & ML) student and Full Stack Developer from India. I enjoy building practical software, exploring new technologies, and understanding problems beyond just writing code. I believe the best way to learn something is to build with it.",
+    skills: ["JavaScript", "Python", "React.js", "Next.js", "Node.js", "Express.js", "PostgreSQL", "Docker"] as const,
     contactEyebrow: "HAVE A PROJECT IN MIND?",
     contactHeading: "Let's build something useful.",
-    footerTagline: "Designed and built with intent.",
+    footerTagline: "Built with curiosity. Driven by problem-solving.",
   },
 } as const;

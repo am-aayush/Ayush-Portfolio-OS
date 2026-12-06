@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { Router } from "express";
+import { logger } from "../config/logger.js";
 import { prisma } from "../db/prisma.js";
 import {
   clearAuthCookies,
@@ -11,6 +12,7 @@ import {
   signRefreshToken,
   verifyRefreshToken,
 } from "../middleware/auth.js";
+import { requireCsrf } from "../middleware/csrf.js";
 import { loginLimiter } from "../middleware/rateLimit.js";
 import { validateBody } from "../middleware/validate.js";
 import { loginSchema } from "../schemas/auth.js";
@@ -21,13 +23,14 @@ const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const authRouter = Router();
 
-authRouter.post("/login", loginLimiter, validateBody(loginSchema), async (_req, res) => {
+authRouter.post("/login", loginLimiter, validateBody(loginSchema), async (req, res) => {
   const { email, password } = res.locals.body as { email: string; password: string };
 
   const admin = await prisma.admin.findUnique({ where: { email } });
   const passwordValid = await bcrypt.compare(password, admin?.passwordHash ?? DUMMY_HASH);
 
   if (!admin || !passwordValid) {
+    logger.warn({ reqId: req.id, ip: req.ip, email }, "Failed admin login attempt");
     res.status(401).json({ error: "Invalid email or password" });
     return;
   }
@@ -38,19 +41,25 @@ authRouter.post("/login", loginLimiter, validateBody(loginSchema), async (_req, 
     signRefreshToken({ sub: admin.id, email: admin.email, jti }),
   ]);
 
-  await prisma.refreshToken.create({
-    data: {
-      adminId: admin.id,
-      tokenHash: sha256(refreshToken),
-      expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
-    },
-  });
+  await prisma.$transaction([
+    prisma.refreshToken.deleteMany({
+      where: { adminId: admin.id, expiresAt: { lt: new Date() } },
+    }),
+    prisma.refreshToken.create({
+      data: {
+        adminId: admin.id,
+        tokenHash: sha256(refreshToken),
+        expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
+      },
+    }),
+  ]);
 
   setAuthCookies(res, accessToken, refreshToken);
+  logger.info({ reqId: req.id, adminId: admin.id, email: admin.email }, "Admin logged in");
   res.json({ email: admin.email });
 });
 
-authRouter.post("/refresh", async (req, res) => {
+authRouter.post("/refresh", requireCsrf, async (req, res) => {
   const token = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
   if (!token) {
     res.status(401).json({ error: "Refresh token missing" });
@@ -62,7 +71,28 @@ authRouter.post("/refresh", async (req, res) => {
     const tokenHash = sha256(token);
 
     const stored = await prisma.refreshToken.findUnique({ where: { tokenHash } });
-    if (!stored || stored.revokedAt !== null || stored.expiresAt <= new Date()) {
+    if (!stored) {
+      clearAuthCookies(res);
+      res.status(401).json({ error: "Refresh token invalid or expired" });
+      return;
+    }
+
+    if (stored.revokedAt !== null) {
+      // Reuse of a rotated/revoked refresh token: revoke all active sessions for this admin
+      await prisma.refreshToken.updateMany({
+        where: { adminId: stored.adminId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      logger.warn(
+        { reqId: req.id, ip: req.ip, adminId: stored.adminId },
+        "Refresh token reuse detected; revoked all active sessions",
+      );
+      clearAuthCookies(res);
+      res.status(401).json({ error: "Refresh token reuse detected" });
+      return;
+    }
+
+    if (stored.expiresAt <= new Date()) {
       clearAuthCookies(res);
       res.status(401).json({ error: "Refresh token invalid or expired" });
       return;
@@ -74,19 +104,32 @@ authRouter.post("/refresh", async (req, res) => {
       signRefreshToken({ sub: payload.sub, email: payload.email, jti: newJti }),
     ]);
 
-    await prisma.$transaction([
-      prisma.refreshToken.update({
-        where: { id: stored.id },
+    const rotated = await prisma.$transaction(async (tx) => {
+      const updated = await tx.refreshToken.updateMany({
+        where: { id: stored.id, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-      prisma.refreshToken.create({
+      });
+      if (updated.count === 0) {
+        return false;
+      }
+      await tx.refreshToken.deleteMany({
+        where: { adminId: payload.sub, expiresAt: { lt: new Date() } },
+      });
+      await tx.refreshToken.create({
         data: {
           adminId: payload.sub,
           tokenHash: sha256(newRefreshToken),
           expiresAt: new Date(Date.now() + REFRESH_TTL_MS),
         },
-      }),
-    ]);
+      });
+      return true;
+    });
+
+    if (!rotated) {
+      clearAuthCookies(res);
+      res.status(401).json({ error: "Refresh token already rotated" });
+      return;
+    }
 
     setAuthCookies(res, newAccessToken, newRefreshToken);
     res.json({ email: payload.email });
@@ -96,7 +139,7 @@ authRouter.post("/refresh", async (req, res) => {
   }
 });
 
-authRouter.post("/logout", async (req, res) => {
+authRouter.post("/logout", requireCsrf, async (req, res) => {
   const token = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
   if (token) {
     await prisma.refreshToken.updateMany({

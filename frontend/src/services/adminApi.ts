@@ -1,3 +1,4 @@
+import { API_BASE_URL } from "../config/env";
 import type {
   AdminAnalytics,
   AdminContactMessage,
@@ -9,8 +10,6 @@ import type {
   AdminSiteSettings,
   MessageStatus,
 } from "../admin/types";
-
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api/v1";
 
 export class UnauthorizedError extends Error {
   constructor(message = "Session expired. Please sign in again.") {
@@ -33,12 +32,22 @@ async function parseErrorMessage(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+let refreshPromise: Promise<boolean> | null = null;
+
 async function refreshSession(): Promise<boolean> {
-  const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
-  return res.ok;
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "X-Requested-With": "AyushOS-Admin" },
+      credentials: "include",
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
 }
 
 async function request<T>(path: string, init: RequestInit = {}, retryOn401 = true): Promise<T> {
@@ -46,7 +55,7 @@ async function request<T>(path: string, init: RequestInit = {}, retryOn401 = tru
   if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  if (path.startsWith("/admin")) {
+  if (path.startsWith("/admin") || path.startsWith("/auth")) {
     headers.set("X-Requested-With", "AyushOS-Admin");
   }
 
@@ -132,6 +141,15 @@ export async function uploadAdminProjectImage(file: File): Promise<{ url: string
   const formData = new FormData();
   formData.append("image", file);
   return request<{ url: string }>("/admin/uploads/project-image", {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function uploadAdminResume(file: File): Promise<{ url: string; settings: AdminSiteSettings }> {
+  const formData = new FormData();
+  formData.append("resume", file);
+  return request<{ url: string; settings: AdminSiteSettings }>("/admin/uploads/resume", {
     method: "POST",
     body: formData,
   });

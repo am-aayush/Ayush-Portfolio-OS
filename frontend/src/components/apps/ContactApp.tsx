@@ -39,7 +39,7 @@ export function ContactApp() {
         <span className="eyebrow">{PROFILE.contact.sentEyebrow}</span>
         <h2>{PROFILE.contact.sentTitle}</h2>
         <p>{PROFILE.contact.sentBody}</p>
-        <button className="secondary" onClick={() => setSent(false)}>Send another message</button>
+        <button className="secondary mt-4" onClick={() => setSent(false)}>Send another message</button>
       </div>
     );
   }

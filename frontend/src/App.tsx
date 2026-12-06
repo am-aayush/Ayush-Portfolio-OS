@@ -152,7 +152,12 @@ export default function App() {
       {toast && (
         <aside className="project-toast">
           <button className="toast-close" onClick={() => setToast(false)} aria-label="Dismiss">×</button>
-          <div className="toast-person"><span>{PROFILE.identity.initials}</span><b>{PROFILE.identity.fullName}</b></div>
+          <div className="toast-person">
+            <span aria-hidden="true">
+              <img src="/favicon.png" alt="" width={20} height={20} decoding="async" className="w-full h-full object-cover rounded-[4px]" />
+            </span>
+            <b>{PROFILE.identity.fullName}</b>
+          </div>
           {portfolio ? (
             <>
               <h3>{portfolio.settings.toastTitle}</h3>

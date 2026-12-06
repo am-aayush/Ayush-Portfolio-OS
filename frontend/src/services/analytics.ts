@@ -1,4 +1,4 @@
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api/v1";
+import { API_BASE_URL } from "../config/env";
 
 export type AnalyticsEventType =
   | "page_view"

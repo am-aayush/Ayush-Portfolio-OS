@@ -16,11 +16,11 @@ publicRouter.get("/portfolio", async (_req, res) => {
   const [projects, products, settings] = await Promise.all([
     prisma.project.findMany({
       where: { isPublished: true },
-      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      orderBy: [{ displayOrder: "asc" }, { isFeatured: "desc" }, { createdAt: "desc" }],
     }),
     prisma.product.findMany({
       where: { isPublished: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ displayOrder: "asc" }, { createdAt: "desc" }],
     }),
     prisma.siteSettings.findUnique({ where: { id: 1 } }),
   ]);
@@ -31,9 +31,9 @@ publicRouter.get("/portfolio", async (_req, res) => {
     settings: settings ?? {
       id: 1,
       openToWork: true,
-      stickyNoteText: "Building fast web\n& desktop apps",
-      toastTitle: "Taking new projects",
-      toastSubtitle: "Web apps, desktop software and AI systems. I reply within 24 hours.",
+      stickyNoteText: "Building useful software.\nLearning something new every day.",
+      toastTitle: "Open to Opportunities",
+      toastSubtitle: "Remote internships, developer roles & meaningful collaborations.",
       resumeUrl: null,
     },
   });

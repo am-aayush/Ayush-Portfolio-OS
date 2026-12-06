@@ -51,8 +51,8 @@ export async function verifyRefreshToken(token: string): Promise<AdminJwtPayload
 function baseCookieOptions(): CookieOptions {
   return {
     httpOnly: true,
-    sameSite: "strict",
-    secure: env.NODE_ENV === "production",
+    sameSite: env.COOKIE_SAME_SITE,
+    secure: env.NODE_ENV === "production" || env.COOKIE_SAME_SITE === "none",
   };
 }
 

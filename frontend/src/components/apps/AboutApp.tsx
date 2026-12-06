@@ -1,13 +1,10 @@
 import { PROFILE } from "../../data/profile";
+import { trackEvent } from "../../services/analytics";
 import { isSafeHttpUrl } from "../../services/api";
 import { Glyph } from "../shared/Glyph";
 
 export function AboutApp({ resumeUrl }: { resumeUrl?: string | null }) {
-  const handleResume = () => {
-    if (isSafeHttpUrl(resumeUrl)) {
-      window.open(resumeUrl, "_blank", "noopener,noreferrer");
-    }
-  };
+  const hasResume = isSafeHttpUrl(resumeUrl);
 
   return (
     <div className="padded app-scroll about-app">
@@ -44,7 +41,19 @@ export function AboutApp({ resumeUrl }: { resumeUrl?: string | null }) {
               </div>
             ))}
           </div>
-          <button className="primary resume-btn" onClick={handleResume}><Glyph name="download" size={16} /> Download Resume</button>
+          {hasResume && (
+            <a
+              className="primary resume-btn"
+              href={resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              download="Ayush-Maurya-Resume.pdf"
+              onClick={() => trackEvent("resume_click", "about")}
+              style={{ textDecoration: "none" }}
+            >
+              <Glyph name="download" size={16} /> Download Resume
+            </a>
+          )}
         </section>
       </div>
     </div>

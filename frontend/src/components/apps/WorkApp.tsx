@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { trackEvent } from "../../services/analytics";
 import { isSafeHttpUrl } from "../../services/api";
 import type { ProjectItem } from "../../types/portfolio";
@@ -17,6 +17,16 @@ interface WorkAppProps {
 export function WorkApp({ projects, loading, error, onRetry, selectedSlug, onSelectSlug }: WorkAppProps) {
   const [filter, setFilter] = useState("All");
   const [internalSlug, setInternalSlug] = useState<string | null>(null);
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lightboxUrl) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxUrl(null);
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [lightboxUrl]);
 
   const activeSlug = selectedSlug !== undefined ? selectedSlug : internalSlug;
   const selectProject = (slug: string | null) => {
@@ -94,8 +104,75 @@ export function WorkApp({ projects, loading, error, onRetry, selectedSlug, onSel
               </div>
             )}
           </div>
-          <ProjectPreview color={selected.color} name={selected.name} thumbnailUrl={selected.thumbnailUrl} />
+          {isSafeHttpUrl(selected.thumbnailUrl) ? (
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(selected.thumbnailUrl ?? null)}
+              aria-label={`View full image for ${selected.name}`}
+              style={{ border: 0, padding: 0, background: "transparent", cursor: "zoom-in", display: "block", width: "100%" }}
+            >
+              <ProjectPreview color={selected.color} name={selected.name} thumbnailUrl={selected.thumbnailUrl} />
+            </button>
+          ) : (
+            <ProjectPreview color={selected.color} name={selected.name} thumbnailUrl={selected.thumbnailUrl} />
+          )}
         </div>
+        {lightboxUrl && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.name} full image`}
+            onClick={() => setLightboxUrl(null)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 9000,
+              background: "rgba(0, 0, 0, 0.78)",
+              backdropFilter: "blur(6px)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "24px",
+              cursor: "zoom-out",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(null)}
+              aria-label="Close image preview"
+              style={{
+                position: "absolute",
+                top: "16px",
+                right: "16px",
+                width: "36px",
+                height: "36px",
+                borderRadius: "9999px",
+                border: "1px solid rgba(255,255,255,0.25)",
+                background: "rgba(20,20,20,0.75)",
+                color: "#ffffff",
+                fontSize: "18px",
+                cursor: "pointer",
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              ×
+            </button>
+            <img
+              src={lightboxUrl}
+              alt={selected.name}
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                maxWidth: "92vw",
+                maxHeight: "85vh",
+                objectFit: "contain",
+                borderRadius: "12px",
+                boxShadow: "0 20px 60px rgba(0, 0, 0, 0.55)",
+                cursor: "default",
+              }}
+            />
+          </div>
+        )}
         <div className="case-columns">
           <section>
             <span className="section-number">01</span>

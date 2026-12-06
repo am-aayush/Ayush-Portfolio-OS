@@ -30,7 +30,7 @@ export function AppIcon({ app, size = "normal" }: { app: AppId; size?: "small" |
 
   return (
     <span className={`app-icon ${item.tone} ${size}`}>
-      {item.icon === "AM" ? "AM" : <Glyph name={item.icon} size={size === "small" ? 14 : size === "large" ? 25 : 19} />}
+      {item.icon === "AM" ? null : <Glyph name={item.icon} size={size === "small" ? 14 : size === "large" ? 25 : 19} />}
     </span>
   );
 }
