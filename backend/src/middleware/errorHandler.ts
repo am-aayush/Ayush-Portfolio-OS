@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { env } from "../config/env.js";
 
 export class HttpError extends Error {
@@ -15,6 +16,12 @@ export class HttpError extends Error {
 export function errorHandler(err: unknown, _req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof HttpError) {
     res.status(err.statusCode).json({ error: err.message });
+    return;
+  }
+
+  if (err instanceof multer.MulterError) {
+    const msg = err.code === "LIMIT_FILE_SIZE" ? "Image must be 5 MB or smaller." : err.message;
+    res.status(400).json({ error: msg });
     return;
   }
 

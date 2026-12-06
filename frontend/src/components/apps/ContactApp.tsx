@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { PROFILE } from "../../data/profile";
 import { submitContact } from "../../services/api";
 import { Glyph } from "../shared/Glyph";
 
@@ -35,9 +36,9 @@ export function ContactApp() {
     return (
       <div className="sent-state">
         <div className="sent-icon"><Glyph name="mail" size={28} /></div>
-        <span className="eyebrow">MESSAGE QUEUED</span>
-        <h2>Thanks — I'll be in touch.</h2>
-        <p>Your note is ready for Ayush. Expect a thoughtful reply within 24 hours.</p>
+        <span className="eyebrow">{PROFILE.contact.sentEyebrow}</span>
+        <h2>{PROFILE.contact.sentTitle}</h2>
+        <p>{PROFILE.contact.sentBody}</p>
         <button className="secondary" onClick={() => setSent(false)}>Send another message</button>
       </div>
     );
@@ -45,9 +46,9 @@ export function ContactApp() {
 
   return (
     <form className="contact-app" onSubmit={submit}>
-      <div className="to-row"><span>To:</span><b>hello@ayushmaurya.dev</b></div>
-      <div className="subject"><strong>Subject</strong><span>Tell me about your project</span></div>
-      <p>Fill in the form and I will get back to you within 24 hours with a response and next steps.</p>
+      <div className="to-row"><span>To:</span><b>{PROFILE.identity.email}</b></div>
+      <div className="subject"><strong>Subject</strong><span>{PROFILE.contact.subject}</span></div>
+      <p>{PROFILE.contact.intro}</p>
       <input
         type="text"
         name="website"
@@ -60,11 +61,11 @@ export function ContactApp() {
       />
       <div className="field">
         <label htmlFor="name">Name</label>
-        <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" minLength={2} maxLength={120} required />
+        <input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" minLength={2} maxLength={120} required />
       </div>
       <div className="field">
         <label htmlFor="email">Email</label>
-        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" maxLength={254} required />
+        <input id="email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" maxLength={254} required />
       </div>
       <div className="field">
         <label htmlFor="message">Message</label>

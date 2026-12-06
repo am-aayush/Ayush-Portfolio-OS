@@ -37,6 +37,7 @@ export interface AdminProduct {
   tagline: string;
   description: string;
   iconKey: string;
+  thumbnailUrl: string | null;
   techBadges: string[];
   githubUrl: string | null;
   liveUrl: string | null;
@@ -65,4 +66,21 @@ export interface AdminSiteSettings {
   toastTitle: string;
   toastSubtitle: string;
   resumeUrl: string | null;
+}
+
+export interface AdminAnalytics {
+  totalViews: number;
+  uniqueVisitors: number;
+  dailySeries: {
+    date: string;
+    day: string;
+    label: string;
+    views: number;
+    visitors: number;
+  }[];
+  devices: {
+    desktop: number;
+    mobile: number;
+    tablet: number;
+  };
 }

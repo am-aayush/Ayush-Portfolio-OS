@@ -10,6 +10,12 @@ const envSchema = z.object({
   IP_HASH_SALT: z.string().min(8, "IP_HASH_SALT must be at least 8 characters"),
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(8).optional(),
+  AWS_REGION: z.string().min(1).optional(),
+  AWS_S3_ENDPOINT: z.string().url().optional(),
+  AWS_ACCESS_KEY_ID: z.string().min(1).optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  AWS_S3_BUCKET: z.string().min(1).optional(),
+  AWS_S3_PUBLIC_URL: z.string().url().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -19,6 +19,7 @@ export interface ProductItem {
   stack: string;
   copy: string;
   icon: string;
+  thumbnailUrl?: string | null;
   slug?: string;
   techBadges?: string[];
   githubUrl?: string | null;

@@ -1,12 +1,51 @@
 import { useState } from "react";
+import { trackEvent } from "../../services/analytics";
 import { isSafeHttpUrl } from "../../services/api";
 import type { ProjectItem } from "../../types/portfolio";
 import { Glyph } from "../shared/Glyph";
 import { ProjectPreview } from "../shared/ProjectPreview";
 
-export function WorkApp({ projects }: { projects: ProjectItem[] }) {
+interface WorkAppProps {
+  projects: ProjectItem[];
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
+  selectedSlug?: string | null;
+  onSelectSlug?: (slug: string | null) => void;
+}
+
+export function WorkApp({ projects, loading, error, onRetry, selectedSlug, onSelectSlug }: WorkAppProps) {
   const [filter, setFilter] = useState("All");
-  const [selected, setSelected] = useState<ProjectItem | null>(null);
+  const [internalSlug, setInternalSlug] = useState<string | null>(null);
+
+  const activeSlug = selectedSlug !== undefined ? selectedSlug : internalSlug;
+  const selectProject = (slug: string | null) => {
+    if (slug) trackEvent("project_view", slug);
+    if (onSelectSlug) onSelectSlug(slug);
+    else setInternalSlug(slug);
+  };
+  const selected = activeSlug ? projects.find((p) => (p.slug ?? p.name) === activeSlug) ?? null : null;
+
+  if (loading) {
+    return (
+      <div className="padded app-scroll">
+        <span className="eyebrow">SELECTED WORK</span>
+        <h2>Loading projects...</h2>
+        <p className="section-intro">Fetching projects from the database.</p>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="padded app-scroll">
+        <span className="eyebrow">SELECTED WORK</span>
+        <h2>Unable to load projects</h2>
+        <p className="section-intro">{error}</p>
+        <button className="primary" onClick={onRetry}>Retry</button>
+      </div>
+    );
+  }
 
   const baseCategories = ["Web Apps", "Desktop & Systems", "AI & Agents"];
   const extraCategories = Array.from(new Set(projects.map((p) => p.category))).filter(
@@ -34,7 +73,7 @@ export function WorkApp({ projects }: { projects: ProjectItem[] }) {
 
     return (
       <div className="case-study">
-        <button className="back-link" onClick={() => setSelected(null)}><Glyph name="back" size={16} /> Back to all projects</button>
+        <button className="back-link" onClick={() => selectProject(null)}><Glyph name="back" size={16} /> Back to all projects</button>
         <div className="case-hero">
           <div>
             <span className="eyebrow">{selected.category} · CASE STUDY</span>
@@ -44,12 +83,18 @@ export function WorkApp({ projects }: { projects: ProjectItem[] }) {
               <span><b>Role</b>Product design & engineering</span>
               <span><b>Focus</b>Performance and clarity</span>
             </div>
-            <div className="button-row">
-              <button className="primary" onClick={() => openExternal(selected.githubUrl)}>View on GitHub <Glyph name="external" size={15} /></button>
-              <button className="secondary" onClick={() => openExternal(selected.liveUrl)}>Live preview</button>
-            </div>
+            {(isSafeHttpUrl(selected.githubUrl) || isSafeHttpUrl(selected.liveUrl)) && (
+              <div className="button-row">
+                {isSafeHttpUrl(selected.githubUrl) && (
+                  <button className="primary" onClick={() => openExternal(selected.githubUrl)}>View on GitHub <Glyph name="external" size={15} /></button>
+                )}
+                {isSafeHttpUrl(selected.liveUrl) && (
+                  <button className="secondary" onClick={() => openExternal(selected.liveUrl)}>Live preview</button>
+                )}
+              </div>
+            )}
           </div>
-          <ProjectPreview color={selected.color} name={selected.name} />
+          <ProjectPreview color={selected.color} name={selected.name} thumbnailUrl={selected.thumbnailUrl} />
         </div>
         <div className="case-columns">
           <section>
@@ -95,8 +140,8 @@ export function WorkApp({ projects }: { projects: ProjectItem[] }) {
         </div>
         <div className="project-grid">
           {shown.map((project) => (
-            <button className="project-card" key={project.slug ?? project.name} onClick={() => setSelected(project)}>
-              <ProjectPreview color={project.color} name={project.name} />
+            <button className="project-card" key={project.slug ?? project.name} onClick={() => selectProject(project.slug ?? project.name)}>
+              <ProjectPreview color={project.color} name={project.name} thumbnailUrl={project.thumbnailUrl} />
               <div className="card-copy">
                 <h3>{project.name}</h3>
                 <p>{project.copy}</p>

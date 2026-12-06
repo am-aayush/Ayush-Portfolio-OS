@@ -1,19 +1,35 @@
 import { FormEvent, useRef, useState } from "react";
+import { PROFILE } from "../../data/profile";
 import type { AppId } from "../../types/os";
+import type { ProductItem, ProjectItem } from "../../types/portfolio";
 
-export function TerminalApp({ setDark, open }: { setDark: (value: boolean) => void; open: (id: AppId) => void }) {
-  const [lines, setLines] = useState<string[]>(["Ayush OS Terminal [Version 1.0.0]", "Type 'help' to see available commands.", ""]);
+export function TerminalApp({
+  setDark,
+  open,
+  projects = [],
+  products = [],
+}: {
+  setDark: (value: boolean) => void;
+  open: (id: AppId) => void;
+  projects?: ProjectItem[];
+  products?: ProductItem[];
+}) {
+  const [lines, setLines] = useState<string[]>([PROFILE.terminal.banner, "Type 'help' to see available commands.", ""]);
   const [command, setCommand] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   const run = (event: FormEvent) => {
     event.preventDefault();
     const cmd = command.trim().toLowerCase();
+    const projectList = projects.length > 0 ? projects.map((p) => p.name).join(" · ") : "No published projects loaded.";
+    const productList = products.length > 0 ? products.map((p) => p.name).join(" · ") : "No published products loaded.";
+
     const outputs: Record<string, string> = {
-      help: "Commands: about, projects, skills, contact, theme, clear",
-      about: "Ayush Maurya — full-stack & desktop developer. I ship fast, focused software.",
-      projects: "Dynamic Ledge · SolveEase Workspace · CASCADE Portal · Harvey Engine",
-      skills: "C++ · C# · TypeScript · React · Next.js · WinUI 3 · Docker · Linux",
+      help: "Commands: about, projects, products, skills, contact, theme, clear",
+      about: PROFILE.terminal.about,
+      projects: projectList,
+      products: productList,
+      skills: PROFILE.terminal.skills,
       contact: "Opening new message...",
       theme: "Theme toggled.",
     };

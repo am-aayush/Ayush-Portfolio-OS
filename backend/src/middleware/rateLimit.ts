@@ -23,3 +23,11 @@ export const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many login attempts. Please try again in 15 minutes." },
 });
+
+export const analyticsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: { error: "Too many analytics events." },
+});

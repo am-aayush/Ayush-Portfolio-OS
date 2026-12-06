@@ -1,4 +1,5 @@
 import type {
+  AdminAnalytics,
   AdminContactMessage,
   AdminOverview,
   AdminProduct,
@@ -42,7 +43,7 @@ async function refreshSession(): Promise<boolean> {
 
 async function request<T>(path: string, init: RequestInit = {}, retryOn401 = true): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has("Content-Type")) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
   if (path.startsWith("/admin")) {
@@ -101,6 +102,10 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return request<AdminOverview>("/admin/overview");
 }
 
+export async function getAdminAnalytics(): Promise<AdminAnalytics> {
+  return request<AdminAnalytics>("/admin/analytics");
+}
+
 export async function getAdminProjects(): Promise<AdminProject[]> {
   return request<AdminProject[]>("/admin/projects");
 }
@@ -121,6 +126,15 @@ export async function updateAdminProject(id: string, input: AdminProjectInput): 
 
 export async function deleteAdminProject(id: string): Promise<void> {
   await request<void>(`/admin/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export async function uploadAdminProjectImage(file: File): Promise<{ url: string }> {
+  const formData = new FormData();
+  formData.append("image", file);
+  return request<{ url: string }>("/admin/uploads/project-image", {
+    method: "POST",
+    body: formData,
+  });
 }
 
 export async function getAdminProducts(): Promise<AdminProduct[]> {

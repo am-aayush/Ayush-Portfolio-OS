@@ -1,4 +1,5 @@
 import type { ContactSubmission, PortfolioPayload, ProductItem, ProjectItem, SiteSettings } from "../types/portfolio";
+import { trackEvent } from "./analytics";
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") || "/api/v1";
 
@@ -23,6 +24,7 @@ interface ApiProductDto {
   tagline: string;
   description: string;
   iconKey: string;
+  thumbnailUrl: string | null;
   techBadges: string[];
   githubUrl: string | null;
   liveUrl: string | null;
@@ -70,6 +72,7 @@ function mapProduct(dto: ApiProductDto): ProductItem {
     stack: dto.techBadges.length > 0 ? dto.techBadges.join("  ·  ") : dto.tagline,
     copy: dto.description,
     icon: dto.iconKey,
+    thumbnailUrl: dto.thumbnailUrl,
     techBadges: dto.techBadges,
     githubUrl: dto.githubUrl,
     liveUrl: dto.liveUrl,
@@ -111,4 +114,6 @@ export async function submitContact(payload: ContactSubmission): Promise<void> {
     }
     throw new Error(message);
   }
+
+  trackEvent("contact_submit", "contact");
 }

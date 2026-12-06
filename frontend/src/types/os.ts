@@ -10,6 +10,7 @@ export interface WinState {
   minimized: boolean;
   maximized: boolean;
   phase?: WindowPhase;
+  dockDx?: number;
 }
 
 export interface AppConfig {

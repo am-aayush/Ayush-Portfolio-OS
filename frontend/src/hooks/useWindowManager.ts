@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apps } from "../data/apps";
+import { trackEvent } from "../services/analytics";
 import type { AppId, WinState } from "../types/os";
 
 export function useWindowManager(booting: boolean, onBeforeOpen?: () => void) {
@@ -42,14 +43,25 @@ export function useWindowManager(booting: boolean, onBeforeOpen?: () => void) {
     setWindows((old) => old.map((win) => (win.id === id ? { ...win, z, minimized: false, phase: undefined } : win)));
   };
 
+  const getDockOffsetX = (id: AppId, win: WinState): number => {
+    const btn = document.querySelector(`[data-task-app="${id}"]`);
+    if (!btn) return 0;
+    const btnRect = btn.getBoundingClientRect();
+    const btnCenterX = btnRect.left + btnRect.width / 2;
+    const winWidth = win.maximized ? window.innerWidth - 16 : Math.min(apps[id].width, window.innerWidth - 16);
+    const winCenterX = (win.maximized ? 8 : win.x) + winWidth / 2;
+    return Math.round(btnCenterX - winCenterX);
+  };
+
   const open = (id: AppId) => {
     onBeforeOpen?.();
     const existing = windows.find((win) => win.id === id);
     if (existing) {
       if (existing.minimized) {
         const z = ++zRef.current;
+        const dockDx = getDockOffsetX(id, existing);
         setWindows((old) =>
-          old.map((win) => (win.id === id ? { ...win, z, minimized: false, phase: "restoring" } : win)),
+          old.map((win) => (win.id === id ? { ...win, z, minimized: false, phase: "restoring", dockDx } : win)),
         );
         window.setTimeout(
           () =>
@@ -58,6 +70,8 @@ export function useWindowManager(booting: boolean, onBeforeOpen?: () => void) {
             ),
           240,
         );
+      } else if (active === id) {
+        minimizeWindow(id);
       } else {
         focus(id);
       }
@@ -79,6 +93,7 @@ export function useWindowManager(booting: boolean, onBeforeOpen?: () => void) {
         (window.innerHeight - 48 - app.height) / 2 + (count % 4) * 22,
       ),
     );
+    trackEvent("window_open", id);
     setWindows((old) => [...old, { id, x, y, z: ++zRef.current, minimized: false, maximized: false, phase: "opening" }]);
     window.setTimeout(
       () =>
@@ -93,7 +108,9 @@ export function useWindowManager(booting: boolean, onBeforeOpen?: () => void) {
     setWindows((old) => old.map((win) => (win.id === id ? { ...win, ...patch } : win)));
 
   const minimizeWindow = (id: AppId) => {
-    patchWindow(id, { phase: "minimizing" });
+    const target = windows.find((win) => win.id === id);
+    const dockDx = target ? getDockOffsetX(id, target) : 0;
+    patchWindow(id, { phase: "minimizing", dockDx });
     window.setTimeout(() => patchWindow(id, { minimized: true, phase: undefined }), 240);
   };
 

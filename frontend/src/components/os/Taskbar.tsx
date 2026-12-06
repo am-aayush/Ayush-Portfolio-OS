@@ -16,7 +16,7 @@ interface TaskbarProps {
   openToWork?: boolean;
 }
 
-export function Taskbar({ windows, active, open, startOpen, setStartOpen, showSearch, dark, setDark, openToWork = true }: TaskbarProps) {
+export function Taskbar({ windows, active, open, startOpen, setStartOpen, showSearch, dark, setDark, openToWork = false }: TaskbarProps) {
   const [now, setNow] = useState(new Date());
 
   useEffect(() => {
@@ -29,8 +29,26 @@ export function Taskbar({ windows, active, open, startOpen, setStartOpen, showSe
   return (
     <div className="taskbar">
       <div className="task-center">
-        <button className={`task-icon start-button ${startOpen ? "selected" : ""}`} onClick={() => setStartOpen(!startOpen)} aria-label="Start">
-          <span>AM</span>
+        <button
+          type="button"
+          className={`task-icon start-button ${startOpen ? "selected" : ""}`}
+          onClick={() => setStartOpen(!startOpen)}
+          aria-label="Start"
+          aria-expanded={startOpen}
+        >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="win11-start-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stopColor="#4cc2ff" />
+                <stop offset="50%" stopColor="#0078d4" />
+                <stop offset="100%" stopColor="#005a9e" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="9.25" height="9.25" rx="1" fill="url(#win11-start-grad)" />
+            <rect x="12.75" y="2" width="9.25" height="9.25" rx="1" fill="url(#win11-start-grad)" />
+            <rect x="2" y="12.75" width="9.25" height="9.25" rx="1" fill="url(#win11-start-grad)" />
+            <rect x="12.75" y="12.75" width="9.25" height="9.25" rx="1" fill="url(#win11-start-grad)" />
+          </svg>
         </button>
         <button className="search-pill" onClick={showSearch}>
           <Glyph name="search" size={16} />
@@ -42,6 +60,7 @@ export function Taskbar({ windows, active, open, startOpen, setStartOpen, showSe
           return (
             <button
               key={id}
+              data-task-app={id}
               className={`task-icon app-task ${active === id ? "selected" : ""} ${running ? "running" : ""}`}
               onClick={() => open(id)}
               aria-label={apps[id].title}

@@ -1,46 +1,133 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PROFILE } from "../../data/profile";
+import { isSafeHttpUrl } from "../../services/api";
 import type { AppId } from "../../types/os";
+import type { PortfolioPayload } from "../../types/portfolio";
 import { AppIcon } from "../shared/AppIcon";
 import { Glyph } from "../shared/Glyph";
 
-export function StartMenu({ open, close, simple }: { open: (id: AppId) => void; close: () => void; simple: () => void }) {
+export function StartMenu({
+  isOpen,
+  open,
+  openProject,
+  close,
+  simple,
+  portfolio,
+}: {
+  isOpen: boolean;
+  open: (id: AppId) => void;
+  openProject: (slug: string) => void;
+  close: () => void;
+  simple: () => void;
+  portfolio: PortfolioPayload | null;
+}) {
   const [query, setQuery] = useState("");
-  const pinned: { id: AppId; label: string }[] = [
+  const [rendered, setRendered] = useState(isOpen);
+  const [closing, setClosing] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+      setQuery("");
+    }, 160);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, rendered]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (menuRef.current?.contains(target)) return;
+      if (target.closest(".start-button")) return;
+      close();
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [isOpen, close]);
+
+  if (!rendered) return null;
+
+  const resumeUrl = portfolio?.settings.resumeUrl;
+  const liveProjects = portfolio?.projects ?? [];
+  const liveProducts = portfolio?.products ?? [];
+
+  const pinned: { id: AppId; label: string; href?: string; projectSlug?: string }[] = [
     { id: "work", label: "Work" },
     { id: "about", label: "About me" },
     { id: "products", label: "Products" },
     { id: "terminal", label: "Terminal" },
-    { id: "about", label: "Resume" },
+    { id: "about", label: "Resume", href: isSafeHttpUrl(resumeUrl) ? resumeUrl : undefined },
     { id: "contact", label: "Contact" },
-    { id: "work", label: "Dynamic Ledge" },
-    { id: "work", label: "SolveEase" },
-    { id: "work", label: "CASCADE" },
+    ...liveProjects.slice(0, 3).map((p) => ({ id: "work" as AppId, label: p.name, projectSlug: p.slug })),
   ];
-  const recommended = [
-    ["work", "Dynamic Ledge for Windows", "Featured desktop app"],
-    ["work", "SolveEase Workspace", "Web platform"],
-    ["work", "CASCADE Portal", "Club platform"],
-    ["work", "Work", "All case studies"],
-    ["about", "About Me & Resume", "Bio & tech stack"],
-    ["contact", "Contact", "Start a project"],
-  ] as const;
 
-  const visible = pinned.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()));
+  const recommended: { id: AppId; title: string; subtitle: string; projectSlug?: string }[] = [
+    ...liveProjects.slice(0, 3).map((p) => ({
+      id: "work" as AppId,
+      title: p.name,
+      subtitle: p.isFeatured ? `Featured · ${p.category}` : p.category,
+      projectSlug: p.slug,
+    })),
+    { id: "work", title: "Work", subtitle: `${liveProjects.length} case studies` },
+    { id: "products", title: "Products", subtitle: `${liveProducts.length} shipped products` },
+    { id: "contact", title: "Contact", subtitle: "Start a project" },
+  ];
+
+  const q = query.trim().toLowerCase();
+  const visiblePinned = pinned.filter((item) => item.label.toLowerCase().includes(q));
+  const matchedProjects = q
+    ? liveProjects
+        .filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            (p.techStack ?? []).some((t) => t.toLowerCase().includes(q)),
+        )
+        .filter((p) => !visiblePinned.some((v) => v.label === p.name))
+    : [];
+  const matchedProducts = q
+    ? liveProducts.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.techBadges ?? []).some((t) => t.toLowerCase().includes(q)),
+      )
+    : [];
 
   return (
-    <div className="start-menu glass-popover">
+    <div ref={menuRef} className={`start-menu glass-popover ${closing ? "closing" : ""}`}>
       <label className="menu-search">
         <Glyph name="search" />
-        <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search for projects, products, skills, and pages" />
+        <input
+          autoFocus
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search for projects, products, skills, and pages"
+        />
       </label>
       <div className="menu-section">
-        <h3>Pinned</h3>
+        <h3>{q ? "Results" : "Pinned"}</h3>
         <div className="pinned-grid">
-          {visible.map((item, i) => (
+          {visiblePinned.map((item, i) => (
             <button
               key={`${item.label}-${i}`}
               onClick={() => {
-                open(item.id);
+                if (item.href) {
+                  window.open(item.href, "_blank", "noopener,noreferrer");
+                } else if (item.projectSlug) {
+                  openProject(item.projectSlug);
+                } else {
+                  open(item.id);
+                }
                 close();
               }}
             >
@@ -48,24 +135,49 @@ export function StartMenu({ open, close, simple }: { open: (id: AppId) => void; 
               <span>{item.label}</span>
             </button>
           ))}
+          {matchedProjects.map((p) => (
+            <button
+              key={`proj-${p.slug}`}
+              onClick={() => {
+                openProject(p.slug ?? p.name);
+                close();
+              }}
+            >
+              <AppIcon app="work" size="large" />
+              <span>{p.name}</span>
+            </button>
+          ))}
+          {matchedProducts.map((p) => (
+            <button
+              key={`prod-${p.slug}`}
+              onClick={() => {
+                open("products");
+                close();
+              }}
+            >
+              <AppIcon app="products" size="large" />
+              <span>{p.name}</span>
+            </button>
+          ))}
         </div>
       </div>
-      {!query && (
+      {!q && (
         <div className="menu-section recommended">
           <h3>Recommended</h3>
           <div className="recommended-grid">
-            {recommended.map(([id, title, subtitle]) => (
+            {recommended.slice(0, 6).map((item) => (
               <button
-                key={title}
+                key={`${item.id}-${item.title}`}
                 onClick={() => {
-                  open(id);
+                  if (item.projectSlug) openProject(item.projectSlug);
+                  else open(item.id);
                   close();
                 }}
               >
-                <AppIcon app={id} />
+                <AppIcon app={item.id} />
                 <span>
-                  <b>{title}</b>
-                  <small>{subtitle}</small>
+                  <b>{item.title}</b>
+                  <small>{item.subtitle}</small>
                 </span>
               </button>
             ))}
@@ -74,8 +186,8 @@ export function StartMenu({ open, close, simple }: { open: (id: AppId) => void; 
       )}
       <footer>
         <div className="menu-person">
-          <span className="mini-avatar">AM</span>
-          <b>Ayush Maurya</b>
+          <span className="mini-avatar">{PROFILE.identity.initials}</span>
+          <b>{PROFILE.identity.fullName}</b>
         </div>
         <button className="simple-button" onClick={simple}>
           <Glyph name="grid" size={16} /> Simple view

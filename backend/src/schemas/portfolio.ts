@@ -36,6 +36,7 @@ export const productBodySchema = z
     tagline: z.string().trim().min(2).max(200),
     description: z.string().trim().min(10).max(2000),
     iconKey: z.string().trim().min(1).max(16),
+    thumbnailUrl: optionalSafeUrlSchema,
     techBadges: z.array(z.string().trim().min(1).max(60)).min(1).max(20),
     githubUrl: optionalSafeUrlSchema,
     liveUrl: optionalSafeUrlSchema,
@@ -66,5 +67,30 @@ export const siteSettingsSchema = z
     toastTitle: z.string().trim().min(1).max(120),
     toastSubtitle: z.string().trim().min(1).max(300),
     resumeUrl: optionalSafeUrlSchema,
+  })
+  .strict();
+
+export const analyticsEventTypeEnum = z.enum([
+  "page_view",
+  "window_open",
+  "project_view",
+  "product_click",
+  "contact_submit",
+  "resume_click",
+  "view_toggle",
+]);
+
+export const analyticsEventSchema = z
+  .object({
+    eventType: analyticsEventTypeEnum,
+    target: z.string().trim().min(1).max(120).optional(),
+    deviceType: z.enum(["desktop", "tablet", "mobile"]).optional(),
+    referrerHost: z.string().trim().max(120).optional(),
+  })
+  .strict();
+
+export const analyticsRangeSchema = z
+  .object({
+    range: z.enum(["7d", "30d", "90d"]).default("30d"),
   })
   .strict();

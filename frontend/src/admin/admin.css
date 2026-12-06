@@ -1,0 +1,137 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+.admin-shell {
+  --page: #e9ebe9;
+  --panel: #f5f6f5;
+  --card: #fdfdfc;
+  --hair: #e3e7e4;
+  --ink: #131a15;
+  --muted: #646d67;
+  --faint: #6c756f;
+
+  --g-950: #0d3a23;
+  --g-800: #155a37;
+  --g-700: #1d7347;
+  --g-600: #27865a;
+  --g-400: #5dbd8b;
+  --g-100: #e3f2e9;
+
+  --r-lg: 26px;
+  --r-md: 20px;
+  --shadow: 0 1px 2px #131a150a, 0 8px 24px -12px #131a151a;
+
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  background-color: var(--page);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.admin-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-input {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--hair);
+  background-color: var(--panel);
+  color: var(--ink);
+  padding: 0.55rem 0.85rem;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.admin-input::placeholder {
+  color: var(--muted);
+}
+
+.admin-shell .admin-btn-primary {
+  background: linear-gradient(to bottom, var(--g-600), var(--g-700));
+  color: #ffffff;
+}
+
+.admin-shell .admin-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.admin-shell .admin-btn-danger {
+  background-color: #d92d20;
+  color: #ffffff;
+}
+
+.admin-shell .admin-btn-danger:hover:not(:disabled) {
+  background-color: #b42318;
+}
+
+@keyframes adminShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.admin-skeleton {
+  background: linear-gradient(90deg, var(--panel) 25%, #e8ece9 50%, var(--panel) 75%);
+  background-size: 200% 100%;
+  animation: adminShimmer 1.4s ease-in-out infinite;
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-skeleton {
+    animation: none;
+    background: var(--panel);
+  }
+}
+
+.admin-shell button:focus-visible,
+.admin-shell input:focus-visible,
+.admin-shell textarea:focus-visible,
+.admin-shell select:focus-visible,
+.admin-shell a:focus-visible {
+  outline: 2px solid var(--g-600);
+  outline-offset: 2px;
+}
+
+.admin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  background: var(--hair);
+  border-radius: 9999px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+@keyframes adminModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.admin-modal-enter {
+  animation: adminModalIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-modal-enter {
+    animation: none;
+  }
+}

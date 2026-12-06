@@ -1,3 +1,4 @@
+import { PROFILE } from "../../data/profile";
 import { Glyph } from "../shared/Glyph";
 
 export function BinApp() {
@@ -5,10 +6,10 @@ export function BinApp() {
     <div className="bin-app">
       <div className="empty-bin">
         <Glyph name="trash" size={50} />
-        <h2>The Recycle Bin is empty.</h2>
-        <p>Nothing to restore. Nothing to clean up.</p>
+        <h2>{PROFILE.recycleBin.title}</h2>
+        <p>{PROFILE.recycleBin.subtitle}</p>
       </div>
-      <small>Restore is disabled, on purpose.</small>
+      <small>{PROFILE.recycleBin.footnote}</small>
     </div>
   );
 }
