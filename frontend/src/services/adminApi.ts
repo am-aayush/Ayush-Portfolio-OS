@@ -111,8 +111,8 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return request<AdminOverview>("/admin/overview");
 }
 
-export async function getAdminAnalytics(): Promise<AdminAnalytics> {
-  return request<AdminAnalytics>("/admin/analytics");
+export async function getAdminAnalytics(range: "7d" | "8d" | "30d" | "90d" = "8d"): Promise<AdminAnalytics> {
+  return request<AdminAnalytics>(`/admin/analytics?range=${range}`);
 }
 
 export async function getAdminProjects(): Promise<AdminProject[]> {

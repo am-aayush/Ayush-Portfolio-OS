@@ -37,10 +37,11 @@ export function OverviewTab({ onNavigate, onUnauthorized }: OverviewTabProps) {
         setCached("analytics", an);
         setOverview(ov);
         setAnalytics(an);
-        if (an.dailySeries.length > 0) {
-          const maxIdx = an.dailySeries.reduce(
+        const latestSeries = an.dailySeries.slice(-8);
+        if (latestSeries.length > 0) {
+          const maxIdx = latestSeries.reduce(
             (best, item, idx, arr) => (item.views >= (arr[best]?.views ?? 0) ? idx : best),
-            an.dailySeries.length - 1,
+            latestSeries.length - 1,
           );
           setActiveBarIdx(maxIdx);
         }
@@ -160,8 +161,8 @@ export function OverviewTab({ onNavigate, onUnauthorized }: OverviewTabProps) {
     },
   ];
 
-  // 7-day pill bar chart math
-  const series = analytics?.dailySeries ?? [];
+  // 8-day pill bar chart math
+  const series = (analytics?.dailySeries ?? []).slice(-8);
   const maxViews = Math.max(1, ...series.map((d) => d.views));
   const safeIdx = Math.min(activeBarIdx, Math.max(0, series.length - 1));
   const activeDay = series[safeIdx];
@@ -214,12 +215,12 @@ export function OverviewTab({ onNavigate, onUnauthorized }: OverviewTabProps) {
       {/* Row 2: Fernly Pill Bar Chart + Semicircle Progress Gauge */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Visitor Traffic 7-Day Pill Bar Chart */}
-        <section className="lg:col-span-7 p-5 sm:p-6 bg-[var(--card,#fdfdfc)] rounded-[var(--r-md,20px)] border border-[var(--hair,#e3e7e4)] shadow-xs flex flex-col justify-between">
+        <section className="lg:col-span-7 min-w-0 overflow-hidden p-5 sm:p-6 bg-[var(--card,#fdfdfc)] rounded-[var(--r-md,20px)] border border-[var(--hair,#e3e7e4)] shadow-xs flex flex-col justify-between">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h2 className="text-sm font-bold text-[var(--ink,#131a15)]">Visitor Analytics</h2>
               <p className="text-[11px] text-[var(--muted,#646d67)] font-medium">
-                Last 7 days · {analytics?.totalViews ?? 0} views · {analytics?.uniqueVisitors ?? 0} unique visitors
+                Last 8 days · {analytics?.totalViews ?? 0} views · {analytics?.uniqueVisitors ?? 0} unique visitors
               </p>
             </div>
             <span className="text-[11px] font-bold text-[var(--g-700,#1d7347)] bg-[var(--g-100,#e3f2e9)] px-2.5 py-1 rounded-full">
@@ -235,14 +236,27 @@ export function OverviewTab({ onNavigate, onUnauthorized }: OverviewTabProps) {
             <div className="relative pt-9 pb-1">
               {activeDay && (
                 <div
-                  className="admin-tabular absolute top-0 px-2.5 py-1 text-[11px] font-bold rounded-full bg-[var(--ink,#131a15)] text-white pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm -translate-x-1/2 whitespace-nowrap"
-                  style={{ left: `${((safeIdx + 0.5) / series.length) * 100}%` }}
+                  className={`admin-tabular absolute top-0 px-2.5 py-1 text-[11px] font-bold rounded-full bg-[var(--ink,#131a15)] text-white pointer-events-none transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shadow-sm whitespace-nowrap ${
+                    safeIdx === 0
+                      ? "translate-x-0"
+                      : safeIdx === series.length - 1
+                        ? "-translate-x-full"
+                        : "-translate-x-1/2"
+                  }`}
+                  style={{
+                    left:
+                      safeIdx === 0
+                        ? "0%"
+                        : safeIdx === series.length - 1
+                          ? "100%"
+                          : `${((safeIdx + 0.5) / series.length) * 100}%`,
+                  }}
                 >
                   {activeDay.label}: {activeDay.views} views
                 </div>
               )}
 
-              <ol className="flex items-end justify-between gap-2.5 sm:gap-4 h-40">
+              <ol className="flex items-end justify-between gap-2 sm:gap-3.5 h-44">
                 {series.map((item, idx) => {
                   const isActive = idx === safeIdx;
                   const pct = item.views === 0 ? 22 : Math.max(18, Math.round((item.views / maxViews) * 100));
@@ -259,21 +273,23 @@ export function OverviewTab({ onNavigate, onUnauthorized }: OverviewTabProps) {
                   }
 
                   return (
-                    <li key={item.date} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
-                      <button
-                        type="button"
-                        onPointerEnter={() => setActiveBarIdx(idx)}
-                        onFocus={() => setActiveBarIdx(idx)}
-                        onClick={() => setActiveBarIdx(idx)}
-                        aria-label={`${item.label}, ${item.views} views`}
-                        className={`w-full max-w-[44px] rounded-full transition-all duration-300 cursor-pointer relative flex items-end overflow-hidden ${
-                          isActive ? "ring-2 ring-[var(--ink,#131a15)] ring-offset-2" : "hover:opacity-90"
-                        }`}
-                        style={{ height: `${pct}%` }}
-                      >
-                        <span className={`w-full h-full rounded-full ${barBg}`} />
-                      </button>
-                      <span className="text-[11px] font-bold text-[var(--muted,#646d67)] select-none">
+                    <li key={item.date} className="flex-1 min-w-0 flex flex-col items-center gap-2 h-full">
+                      <div className="flex-1 w-full flex items-end justify-center min-h-0">
+                        <button
+                          type="button"
+                          onPointerEnter={() => setActiveBarIdx(idx)}
+                          onFocus={() => setActiveBarIdx(idx)}
+                          onClick={() => setActiveBarIdx(idx)}
+                          aria-label={`${item.label}, ${item.views} views`}
+                          className={`w-full max-w-[46px] rounded-full transition-all duration-300 cursor-pointer relative flex items-end overflow-hidden ${
+                            isActive ? "ring-2 ring-[var(--ink,#131a15)] ring-offset-2" : "hover:opacity-90"
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        >
+                          <span className={`w-full h-full rounded-full ${barBg}`} />
+                        </button>
+                      </div>
+                      <span className="text-[11px] font-bold text-[var(--muted,#646d67)] select-none shrink-0">
                         {item.day}
                       </span>
                     </li>

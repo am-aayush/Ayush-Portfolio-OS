@@ -286,8 +286,8 @@ adminRouter.put("/settings", validateBody(siteSettingsSchema), async (_req, res)
 
 // Analytics Dashboard (lean summary, single bounded DB query)
 adminRouter.get("/analytics", validateQuery(analyticsRangeSchema.partial()), async (_req, res) => {
-  const query = res.locals.query as { range?: "7d" | "30d" | "90d" };
-  const days = query.range === "90d" ? 90 : query.range === "30d" ? 30 : 7;
+  const query = res.locals.query as { range?: "7d" | "8d" | "30d" | "90d" };
+  const days = query.range === "90d" ? 90 : query.range === "30d" ? 30 : query.range === "8d" ? 8 : 7;
   const now = new Date();
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (days - 1)));
 
