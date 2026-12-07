@@ -26,6 +26,7 @@ body { margin: 0; min-width: 320px; min-height: 100vh; overflow: hidden; }
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   color: var(--text);
   background:
@@ -364,14 +365,14 @@ kbd { font: 10px "Inter", sans-serif; padding: 2px 6px; border: 1px solid var(--
   .desktop-icons, .project-toast, .taskbar { display: none; }
   .os-window,
   .os-window.maximized {
-    position: absolute;
+    position: fixed;
     top: auto;
     left: 8px;
     right: 8px;
-    bottom: 70px;
+    bottom: calc(70px + env(safe-area-inset-bottom));
     width: auto !important;
     height: auto !important;
-    max-height: calc(100dvh - 82px);
+    max-height: calc(100dvh - 82px - env(safe-area-inset-bottom));
     transform: none !important;
     border: 1px solid var(--line);
     border-radius: 20px;
@@ -392,11 +393,11 @@ kbd { font: 10px "Inter", sans-serif; padding: 2px 6px; border: 1px solid var(--
   .window-controls button:nth-child(-n+2) { display: none; }
   .window-controls button { width: 44px; }
   .mobile-dock {
-    position: absolute;
+    position: fixed;
     z-index: 6500;
     left: 8px;
     right: 8px;
-    bottom: 7px;
+    bottom: max(7px, env(safe-area-inset-bottom));
     height: 55px;
     padding: 4px 5px;
     border: 1px solid var(--line);
@@ -422,16 +423,17 @@ kbd { font: 10px "Inter", sans-serif; padding: 2px 6px; border: 1px solid var(--
   .mobile-dock button.active { color: #e63b2e; background: rgba(255,61,0,.09); }
   .mobile-dock button.active::after { content: ""; position: absolute; bottom: 2px; width: 13px; height: 2px; border-radius: 2px; background: #ff3d00; }
   .mobile-simple-view {
-    position: absolute;
+    position: fixed;
     z-index: 6600;
     right: 10px;
-    top: 10px;
+    top: max(10px, env(safe-area-inset-top));
     height: 32px;
     padding: 0 10px;
     border: 1px solid var(--line);
     border-radius: 99px;
     background: var(--glass-strong);
     color: var(--text);
+    display: inline-flex;
     align-items: center;
     gap: 6px;
     font-size: 11px;
